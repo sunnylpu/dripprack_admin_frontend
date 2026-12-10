@@ -23,8 +23,13 @@ export function AuthProvider({ children }) {
 
     const promise = (async () => {
       try {
-        // Attempt silent refresh via HttpOnly cookie
-        await apiClient.auth.refresh();
+        // Non-erroring session probe via HttpOnly cookie
+        const sessionRes = await apiClient.auth.getSession();
+        if (!sessionRes?.authenticated || !sessionRes?.accessToken) {
+          clearAccessToken();
+          if (isMountedRef.current) setUser(null);
+          return;
+        }
 
         // Fetch verified profile from /auth/me to confirm current role and active status
         const meRes = await apiClient.auth.getMe();

@@ -227,9 +227,12 @@ export const apiClient = {
   get: (endpoint, options = {}) => request(endpoint, { ...options, method: 'GET' }),
   post: (endpoint, body, options = {}) =>
     request(endpoint, { ...options, method: 'POST', body: body ? JSON.stringify(body) : undefined }),
+  put: (endpoint, body, options = {}) =>
+    request(endpoint, { ...options, method: 'PUT', body: body ? JSON.stringify(body) : undefined }),
   patch: (endpoint, body, options = {}) =>
     request(endpoint, { ...options, method: 'PATCH', body: body ? JSON.stringify(body) : undefined }),
   delete: (endpoint, options = {}) => request(endpoint, { ...options, method: 'DELETE' }),
+  healthCheck: () => request('/', { method: 'GET' }),
 
   /**
    * Upload media file (video or image) with live progress tracking
@@ -297,6 +300,14 @@ export const apiClient = {
         setAccessToken(res.accessToken);
       }
 
+      return res;
+    },
+
+    async getSession() {
+      const res = await request('/auth/session', { method: 'GET' });
+      if (res?.accessToken) {
+        setAccessToken(res.accessToken);
+      }
       return res;
     },
 

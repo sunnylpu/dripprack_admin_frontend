@@ -10,6 +10,9 @@ import { InventoryView } from '../features/inventory/InventoryView.jsx';
 import { OrdersView } from '../features/orders/OrdersView.jsx';
 import { AuditLogsView } from '../features/auditLogs/AuditLogsView.jsx';
 import { StorefrontSectionsView } from '../features/sections/StorefrontSectionsView.jsx';
+import { CollectionsView } from '../features/collections/CollectionsView.jsx';
+import { ProjectsView } from '../features/projects/ProjectsView.jsx';
+import { StoreSettingsView } from '../features/settings/StoreSettingsView.jsx';
 
 export function AppRouter() {
   return (
@@ -28,6 +31,9 @@ export function AppRouter() {
         <Route path="/dashboard" element={<DashboardView />} />
         <Route path="/products" element={<ProductsView />} />
         <Route path="/categories" element={<CategoriesView />} />
+        <Route path="/collections" element={<CollectionsView />} />
+        <Route path="/projects" element={<ProjectsView />} />
+        <Route path="/settings" element={<StoreSettingsView />} />
         <Route path="/orders" element={<OrdersView />} />
         <Route path="/inventory" element={<InventoryView />} />
         <Route path="/storefront" element={<StorefrontSectionsView />} />

@@ -69,11 +69,27 @@ export function StorefrontSectionsView() {
     setIsDrawerOpen(true);
   };
 
-  const handleSaved = (updated) => {
-    setSections((prev) =>
-      prev.map((s) => (s._id === updated._id ? updated : s)).sort((a, b) => a.sortOrder - b.sortOrder)
-    );
-    showFeedback(`"${updated.sectionName}" saved successfully`);
+  const handleCreateNew = () => {
+    setEditingSection({
+      isNew: true,
+      sectionKey: 'home_instagram_wall',
+      sectionName: 'The Instagram Wall',
+      sectionType: 'INSTAGRAM_WALL',
+      page: activeTab,
+      sortOrder: sections.length + 1,
+      placementNotice: 'Lower Home Section (Community video reels & verified reviews masonry grid)',
+      isActive: true,
+      items: []
+    });
+    setIsDrawerOpen(true);
+  };
+
+  const handleSaved = (updated, createdNew = false) => {
+    setSections((prev) => {
+      const list = createdNew ? [...prev, updated] : prev.map((s) => (s._id === updated._id ? updated : s));
+      return list.sort((a, b) => a.sortOrder - b.sortOrder);
+    });
+    showFeedback(`"${updated.sectionName}" ${createdNew ? 'created' : 'saved'} successfully`);
   };
 
   // Metrics
@@ -105,6 +121,10 @@ export function StorefrontSectionsView() {
         </div>
 
         <div className="flex items-center gap-2">
+          <Button variant="primary" onClick={handleCreateNew} className="text-xs px-3 py-2 flex items-center gap-1.5">
+            <span>+ Add Section</span>
+          </Button>
+
           <a
             href={import.meta.env.VITE_STOREFRONT_URL || "https://dripprack-store.vercel.app/"}
             target="_blank"

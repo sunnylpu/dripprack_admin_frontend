@@ -8,6 +8,25 @@ export const DEFAULT_CURRENCY_CODE =
   'USD';
 
 /**
+ * Mirrors Client Storefront INR conversion so Admin operators always see exact live ₹ storefront retail pricing.
+ */
+export function formatStorefrontInr(usdCents, usdToInrRate = 85) {
+  if (typeof usdCents !== 'number' || Number.isNaN(usdCents) || usdCents <= 0) {
+    return '₹0';
+  }
+  const rawRupees = (usdCents / 100) * usdToInrRate;
+  const rounded =
+    rawRupees < 1000
+      ? Math.max(99, Math.round(rawRupees / 10) * 10 - 1)
+      : Math.round(rawRupees / 100) * 100 - 1;
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0
+  }).format(rounded);
+}
+
+/**
  * Safely parses human-entered decimal monetary strings (e.g. "149.99", "65", "0.50")
  * into non-negative integer minor units (cents) without floating point imprecision.
  *

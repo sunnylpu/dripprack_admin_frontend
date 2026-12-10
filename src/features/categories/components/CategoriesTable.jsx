@@ -56,19 +56,30 @@ export function CategoriesTable({
                 key={cat._id}
                 className="hover:bg-surface-container/60 transition-colors group"
               >
-                {/* Name, Slug & ID */}
-                <td className="py-3.5 px-4 min-w-[240px]">
-                  <div className="flex flex-col min-w-0">
-                    <span className="font-headline font-bold text-sm text-on-surface truncate group-hover:text-primary transition-colors">
-                      {cat.name}
-                    </span>
-                    <div className="flex items-center gap-1.5 font-mono text-[11px] text-outline mt-0.5">
-                      <span className="text-primary font-bold">/</span>
-                      <span className="text-on-surface-variant font-medium">{cat.slug}</span>
-                      <span className="text-outline-variant">•</span>
-                      <span className="truncate max-w-[120px]" title={cat._id}>
-                        {cat._id}
+                {/* Name, Media Thumbnail, Slug & ID */}
+                <td className="py-3.5 px-4 min-w-[260px]">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {cat.bannerImageUrl ? (
+                      <img
+                        src={cat.bannerImageUrl}
+                        alt={cat.name}
+                        className="w-10 h-12 rounded object-cover border border-outline-variant/30 shrink-0 bg-surface-container"
+                      />
+                    ) : (
+                      <div className="w-10 h-12 rounded border border-dashed border-outline-variant/40 bg-surface-container-low flex items-center justify-center text-[10px] font-mono text-outline shrink-0">
+                        IMG
+                      </div>
+                    )}
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-headline font-bold text-sm text-on-surface truncate group-hover:text-primary transition-colors">
+                        {cat.name}
                       </span>
+                      <div className="flex items-center gap-1.5 font-mono text-[11px] text-outline mt-0.5">
+                        <span className="text-primary font-bold">/</span>
+                        <span className="text-on-surface-variant font-medium">{cat.slug}</span>
+                        <span className="text-outline-variant">•</span>
+                        <span>pos:{cat.sortOrder ?? 0}</span>
+                      </div>
                     </div>
                   </div>
                 </td>

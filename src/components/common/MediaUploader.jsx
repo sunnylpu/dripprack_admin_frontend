@@ -27,6 +27,8 @@ export function MediaUploader({
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState(null);
+  const [sizeAdvisory, setSizeAdvisory] = useState(null);
+  const [previewError, setPreviewError] = useState(false);
   const [copied, setCopied] = useState(false);
   const fileInputRef = useRef(null);
 
@@ -53,9 +55,18 @@ export function MediaUploader({
       return;
     }
 
+    if (isVideo && file.size > 25 * 1024 * 1024) {
+      setSizeAdvisory(
+        `Large video (${(file.size / (1024 * 1024)).toFixed(1)}MB). Compressed H.264 MP4 (<15MB) loads faster on mobile connections.`
+      );
+    } else {
+      setSizeAdvisory(null);
+    }
+
     setUploading(true);
     setUploadProgress(0);
     setUploadError(null);
+    setPreviewError(false);
 
     try {
       const data = await apiClient.upload(file, (percent) => {
@@ -214,6 +225,13 @@ export function MediaUploader({
             )}
           </div>
 
+          {sizeAdvisory && !uploadError && (
+            <div className="p-2 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 flex items-start gap-2 text-[11px] font-mono">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span className="flex-1">{sizeAdvisory}</span>
+            </div>
+          )}
+
           {uploadError && (
             <div className="p-2 rounded bg-error/10 border border-error/30 text-error flex items-start gap-2 text-xs">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -274,8 +292,16 @@ export function MediaUploader({
                   muted
                   playsInline
                   controls
+                  onError={() => setPreviewError(true)}
+                  onLoadedData={() => setPreviewError(false)}
                   className="w-full h-full object-cover"
                 />
+                {previewError && (
+                  <div className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center p-4 text-center text-xs font-mono text-error">
+                    <AlertCircle className="w-5 h-5 mb-1.5" />
+                    <span>Video preview failed to load in browser.</span>
+                  </div>
+                )}
                 <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/75 text-white font-mono text-[9px] uppercase tracking-wider backdrop-blur-xs flex items-center gap-1 pointer-events-none">
                   <Play className="w-2.5 h-2.5 fill-current text-emerald-400" />
                   <span>Live Stream Active</span>

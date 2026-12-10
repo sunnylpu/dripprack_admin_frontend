@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { validateCategoryForm } from '../categoryValidation.js';
 import { Button } from '../../../components/ui/Button.jsx';
 import { Input } from '../../../components/ui/Input.jsx';
+import { MediaUploader } from '../../../components/common/MediaUploader.jsx';
 import { X, FolderTree, AlertCircle } from 'lucide-react';
 
 export function CategoryFormModal({ isOpen, onClose, categoryToEdit, onSave }) {
@@ -10,6 +11,10 @@ export function CategoryFormModal({ isOpen, onClose, categoryToEdit, onSave }) {
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [description, setDescription] = useState('');
+  const [bannerImageUrl, setBannerImageUrl] = useState('');
+  const [bannerVideoUrl, setBannerVideoUrl] = useState('');
+  const [sortOrder, setSortOrder] = useState(0);
+  const [displayCountLabel, setDisplayCountLabel] = useState('');
   const [isActive, setIsActive] = useState(true);
 
   const [fieldErrors, setFieldErrors] = useState({});
@@ -21,11 +26,19 @@ export function CategoryFormModal({ isOpen, onClose, categoryToEdit, onSave }) {
       setName(categoryToEdit.name || '');
       setSlug(categoryToEdit.slug || '');
       setDescription(categoryToEdit.description || '');
+      setBannerImageUrl(categoryToEdit.bannerImageUrl || '');
+      setBannerVideoUrl(categoryToEdit.bannerVideoUrl || '');
+      setSortOrder(categoryToEdit.sortOrder ?? 0);
+      setDisplayCountLabel(categoryToEdit.displayCountLabel || '');
       setIsActive(typeof categoryToEdit.isActive === 'boolean' ? categoryToEdit.isActive : true);
     } else {
       setName('');
       setSlug('');
       setDescription('');
+      setBannerImageUrl('');
+      setBannerVideoUrl('');
+      setSortOrder(0);
+      setDisplayCountLabel('');
       setIsActive(true);
     }
     setFieldErrors({});
@@ -52,7 +65,7 @@ export function CategoryFormModal({ isOpen, onClose, categoryToEdit, onSave }) {
     if (isSubmitting) return;
 
     const { isValid, errors, parsedPayload } = validateCategoryForm(
-      { name, slug, description, isActive },
+      { name, slug, description, bannerImageUrl, bannerVideoUrl, sortOrder, displayCountLabel, isActive },
       isEditing
     );
 
@@ -78,20 +91,20 @@ export function CategoryFormModal({ isOpen, onClose, categoryToEdit, onSave }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="category-modal-title"
-        className="w-full max-w-lg bg-surface-container-lowest border border-outline-variant/40 rounded-xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150"
+        className="w-full max-w-2xl max-h-[92vh] bg-surface-container-lowest border border-outline-variant/40 rounded-xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150"
       >
         {/* Header */}
-        <div className="px-6 py-4 bg-surface-container-low border-b border-outline-variant/30 flex items-center justify-between">
+        <div className="px-6 py-4 bg-surface-container-low border-b border-outline-variant/30 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded bg-surface-container flex items-center justify-center text-primary border border-outline-variant/30">
               <FolderTree className="w-4 h-4" />
             </div>
             <div>
               <h3 id="category-modal-title" className="font-headline font-bold text-base text-on-surface">
-                {isEditing ? 'Edit Category Taxonomy' : 'Create New Category'}
+                {isEditing ? 'Edit Category Taxonomy & Media' : 'Create New Category'}
               </h3>
               <p className="font-mono text-[11px] text-outline">
-                {isEditing ? `ID: ${categoryToEdit._id}` : 'STRICT SLUG & ACTIVE INVARIANT'}
+                {isEditing ? `ID: ${categoryToEdit._id}` : 'POWERS SHOP-BY-CATEGORY GRID & CATALOG FILTERING'}
               </p>
             </div>
           </div>
@@ -107,51 +120,74 @@ export function CategoryFormModal({ isOpen, onClose, categoryToEdit, onSave }) {
 
         {/* Server Error Alert */}
         {serverError && (
-          <div className="mx-6 mt-4 p-3 rounded-lg bg-error-container/20 border border-error/30 flex items-start gap-2.5 text-xs font-mono text-error">
+          <div className="mx-6 mt-4 p-3 rounded-lg bg-error-container/20 border border-error/30 flex items-start gap-2.5 text-xs font-mono text-error shrink-0">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{serverError}</span>
           </div>
         )}
 
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <Input
-            label="Category Name"
-            required
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              if (fieldErrors.name) setFieldErrors((prev) => ({ ...prev, name: undefined }));
-            }}
-            placeholder="e.g. Streetwear Tops"
-            error={fieldErrors.name}
-            helperText="2 to 60 characters"
-          />
+        {/* Scrollable Form Body */}
+        <form onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto flex-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label="Category Name"
+              required
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (fieldErrors.name) setFieldErrors((prev) => ({ ...prev, name: undefined }));
+              }}
+              placeholder="e.g. Jackets"
+              error={fieldErrors.name}
+              helperText="2 to 60 characters"
+            />
 
-          <Input
-            label="Category Slug (Optional)"
-            value={slug}
-            onChange={(e) => {
-              setSlug(e.target.value);
-              if (fieldErrors.slug) setFieldErrors((prev) => ({ ...prev, slug: undefined }));
-            }}
-            placeholder="e.g. streetwear-tops (generated automatically if left blank)"
-            error={fieldErrors.slug}
-            helperText="Lowercase alphanumeric characters and hyphens only"
-          />
+            <Input
+              label="Category Slug (Optional)"
+              value={slug}
+              onChange={(e) => {
+                setSlug(e.target.value);
+                if (fieldErrors.slug) setFieldErrors((prev) => ({ ...prev, slug: undefined }));
+              }}
+              placeholder="e.g. jackets (auto-generated if blank)"
+              error={fieldErrors.slug}
+              helperText="Used in /collections/{slug}"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label="Sort Order (Shop by Category Position)"
+              type="number"
+              min="0"
+              max="999"
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value)}
+              error={fieldErrors.sortOrder}
+              helperText="0 = First tile (large hero tile on desktop)"
+            />
+
+            <Input
+              label="Custom Badge Label (Optional)"
+              value={displayCountLabel}
+              onChange={(e) => setDisplayCountLabel(e.target.value)}
+              placeholder="e.g. 18 Pieces (auto-counts products if blank)"
+              helperText="Displayed top-right on homepage category tile"
+            />
+          </div>
 
           <div>
             <label className="block text-xs font-mono text-on-surface-variant uppercase tracking-wider mb-1">
               Description (Optional)
             </label>
             <textarea
-              rows={3}
+              rows={2}
               value={description}
               onChange={(e) => {
                 setDescription(e.target.value);
                 if (fieldErrors.description) setFieldErrors((prev) => ({ ...prev, description: undefined }));
               }}
-              placeholder="Provide context on product lines classified under this taxonomy node..."
+              placeholder="Provide editorial description shown on category tiles & collection header..."
               className={`w-full p-3 rounded bg-surface-container-low border text-xs font-body text-on-surface placeholder:text-outline/60 focus:outline-none focus:border-primary transition-colors ${
                 fieldErrors.description ? 'border-error' : 'border-outline-variant/30'
               }`}
@@ -163,6 +199,27 @@ export function CategoryFormModal({ isOpen, onClose, categoryToEdit, onSave }) {
             )}
           </div>
 
+          {/* Media Uploaders for Category Image & Video */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-outline-variant/20">
+            <MediaUploader
+              type="image"
+              label="Category Tile Photo"
+              value={bannerImageUrl}
+              onChange={setBannerImageUrl}
+              helperText="Shown in homepage Shop by Category grid"
+              recommended="JPG/WebP portrait or landscape up to 20MB"
+            />
+
+            <MediaUploader
+              type="video"
+              label="Category Hover / Header Video (Optional)"
+              value={bannerVideoUrl}
+              onChange={setBannerVideoUrl}
+              helperText="Optional looping clip for category showcase"
+              recommended="MP4/WebM up to 100MB"
+            />
+          </div>
+
           <div className="flex items-center gap-3 pt-2">
             <input
               type="checkbox"
@@ -172,17 +229,17 @@ export function CategoryFormModal({ isOpen, onClose, categoryToEdit, onSave }) {
               className="w-4 h-4 rounded bg-surface-container border-outline-variant/40 text-primary focus:ring-0 cursor-pointer"
             />
             <label htmlFor="isActiveCategoryCheck" className="text-xs font-mono text-on-surface cursor-pointer select-none">
-              Category Active in Catalog (Inactive categories hide linked products from public storefronts)
+              Category Active in Storefront (Inactive categories hide linked tiles & products)
             </label>
           </div>
 
           {/* Footer Actions */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-outline-variant/20 mt-6">
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-outline-variant/20">
             <Button type="button" variant="secondary" onClick={onClose} disabled={isSubmitting}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" isLoading={isSubmitting} disabled={isSubmitting}>
-              {isEditing ? 'Save Changes' : 'Create Category'}
+              {isEditing ? 'Save Category Changes' : 'Create Category'}
             </Button>
           </div>
         </form>
@@ -190,4 +247,3 @@ export function CategoryFormModal({ isOpen, onClose, categoryToEdit, onSave }) {
     </div>
   );
 }
-

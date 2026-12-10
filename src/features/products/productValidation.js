@@ -136,6 +136,23 @@ export function validateProductForm(formData, isUpdate = false) {
     errors.color = 'Color cannot exceed 50 characters';
   }
 
+  // Optional extended editorial fields
+  const subtitle = (formData.subtitle || '').trim();
+  if (subtitle.length > 100) {
+    errors.subtitle = 'Subtitle cannot exceed 100 characters';
+  }
+
+  const badge = (formData.badge || '').trim() || null;
+  const secondaryHoverImage = (formData.secondaryHoverImage || '').trim() || null;
+  if (secondaryHoverImage && !HTTPS_URL_REGEX.test(secondaryHoverImage)) {
+    errors.secondaryHoverImage = 'Hover image URL must use HTTPS';
+  }
+
+  const videoUrl = (formData.videoUrl || '').trim() || null;
+  if (videoUrl && !HTTPS_URL_REGEX.test(videoUrl)) {
+    errors.videoUrl = 'Video URL must use HTTPS';
+  }
+
   const isValid = Object.keys(errors).length === 0;
 
   // Construct sanitized API payload
@@ -152,6 +169,25 @@ export function validateProductForm(formData, isUpdate = false) {
     parsedPayload.compareAtPriceCents = null; // Backend accepts null to unset compareAtPrice
   }
   parsedPayload.images = images;
+  parsedPayload.subtitle = subtitle || null;
+  parsedPayload.badge = badge;
+  parsedPayload.secondaryHoverImage = secondaryHoverImage;
+  parsedPayload.videoUrl = videoUrl;
+  if (Array.isArray(formData.modelSpecs)) {
+    parsedPayload.modelSpecs = formData.modelSpecs.map((s) => String(s).trim()).filter(Boolean);
+  }
+  if (formData.measurementTable) {
+    parsedPayload.measurementTable = formData.measurementTable;
+  }
+  if (formData.details) {
+    parsedPayload.details = formData.details;
+  }
+  if (Array.isArray(formData.styledWith)) {
+    parsedPayload.styledWith = formData.styledWith;
+  }
+  if (Array.isArray(formData.relatedProducts)) {
+    parsedPayload.relatedProducts = formData.relatedProducts;
+  }
   parsedPayload.attributes = {
     size: size || null,
     color: color || null

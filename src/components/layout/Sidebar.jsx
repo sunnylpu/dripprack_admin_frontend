@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../app/providers/AuthProvider.jsx';
+import { apiClient } from '../../lib/apiClient.js';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -10,7 +11,10 @@ import {
   ShieldCheck,
   LogOut,
   X,
-  MonitorPlay
+  MonitorPlay,
+  Sparkles,
+  Camera,
+  Sliders
 } from 'lucide-react';
 
 const navItems = [
@@ -19,12 +23,31 @@ const navItems = [
   { path: '/products', label: 'Products Catalog', icon: Layers },
   { path: '/storefront', label: 'Storefront & Videos', icon: MonitorPlay },
   { path: '/categories', label: 'Category Taxonomy', icon: FolderTree },
+  { path: '/collections', label: 'Collections & Collabs', icon: Sparkles },
+  { path: '/projects', label: 'Projects & Lookbooks', icon: Camera },
+  { path: '/settings', label: 'Store Settings & Copy', icon: Sliders },
   { path: '/inventory', label: 'Inventory & Movements', icon: Boxes },
   { path: '/audit-logs', label: 'Security Audit Trail', icon: ShieldCheck }
 ];
 
 export function Sidebar({ isOpen, onClose }) {
   const { user, logout } = useAuth();
+  const [apiOnline, setApiOnline] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .healthCheck()
+      .then(() => {
+        if (active) setApiOnline(true);
+      })
+      .catch(() => {
+        if (active) setApiOnline(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <>
@@ -42,7 +65,7 @@ export function Sidebar({ isOpen, onClose }) {
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex flex-col">
+        <div className="flex flex-col flex-1 min-h-0">
           {/* Brand Header */}
           <div className="h-16 px-4 border-b border-outline-variant/30 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -79,15 +102,27 @@ export function Sidebar({ isOpen, onClose }) {
               </span>
             </div>
             <div className="flex items-center gap-2 mt-2">
-              <span className="inline-block h-2 w-2 rounded-full bg-outline-variant"></span>
+              <span
+                className={`inline-block h-2 w-2 rounded-full ${
+                  apiOnline === true
+                    ? 'bg-emerald-400 animate-pulse'
+                    : apiOnline === false
+                      ? 'bg-error'
+                      : 'bg-outline-variant'
+                }`}
+              ></span>
               <span className="font-mono text-xs text-outline">
-                API STATUS UNCHECKED
+                {apiOnline === true
+                  ? 'API CONNECTED'
+                  : apiOnline === false
+                    ? 'API UNREACHABLE'
+                    : 'CHECKING API...'}
               </span>
             </div>
           </div>
 
           {/* Navigation Links */}
-          <nav className="flex flex-col gap-1 p-3">
+          <nav className="flex flex-col gap-1 p-3 overflow-y-auto flex-1">
             {navItems.map((item) => {
               const Icon = item.icon;
               return (

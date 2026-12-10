@@ -328,6 +328,11 @@ export function OrderDetailsDrawer({
                       <span className="font-headline font-semibold text-xs text-on-surface block">
                         {item.name}
                       </span>
+                      {item.selectedSize && (
+                        <span className="inline-block mt-0.5 font-mono text-[10px] px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant/30 text-primary">
+                          SIZE: {item.selectedSize}
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 px-3 text-primary font-semibold">
                       {item.sku}

@@ -34,12 +34,31 @@ export function validateCategoryForm(formData, isUpdate = false) {
     errors.description = 'Description cannot exceed 500 characters';
   }
 
+  const bannerImageUrl = (formData.bannerImageUrl || '').trim();
+  const bannerVideoUrl = (formData.bannerVideoUrl || '').trim();
+  const displayCountLabel = (formData.displayCountLabel || '').trim();
+
+  let sortOrder = 0;
+  if (formData.sortOrder !== undefined && formData.sortOrder !== '') {
+    const num = Number(formData.sortOrder);
+    if (!Number.isInteger(num) || num < 0 || num > 999) {
+      errors.sortOrder = 'Sort order must be an integer between 0 and 999';
+    } else {
+      sortOrder = num;
+    }
+  }
+
   const isValid = Object.keys(errors).length === 0;
 
   const parsedPayload = {};
   if (name) parsedPayload.name = name;
   if (slug) parsedPayload.slug = slug;
   if (description !== undefined) parsedPayload.description = description;
+  parsedPayload.bannerImageUrl = bannerImageUrl || null;
+  parsedPayload.bannerVideoUrl = bannerVideoUrl || null;
+  parsedPayload.sortOrder = sortOrder;
+  parsedPayload.displayCountLabel = displayCountLabel || null;
+
   if (typeof formData.isActive === 'boolean') {
     parsedPayload.isActive = formData.isActive;
   } else if (!isUpdate) {
@@ -52,4 +71,3 @@ export function validateCategoryForm(formData, isUpdate = false) {
     parsedPayload
   };
 }
-

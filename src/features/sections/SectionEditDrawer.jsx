@@ -1,15 +1,49 @@
 import React, { useState, useEffect } from 'react';
-import { X, Play, Eye, Film, Sparkles, Check, AlertCircle, ExternalLink, Image as ImageIcon } from 'lucide-react';
+import {
+  X,
+  Play,
+  Film,
+  Check,
+  AlertCircle,
+  ExternalLink,
+  Plus,
+  Trash2,
+  Instagram,
+  Star
+} from 'lucide-react';
 import { Button } from '../../components/ui/Button.jsx';
 import { Input } from '../../components/ui/Input.jsx';
 import { MediaUploader } from '../../components/common/MediaUploader.jsx';
 import { sectionApi } from './sectionApi.js';
 import { categoryApi } from '../categories/categoryApi.js';
 import { productApi } from '../products/productApi.js';
+import { formatStorefrontInr } from '../../lib/formatters.js';
+
+const STOREFRONT_BASE_URL = (
+  import.meta.env.VITE_STOREFRONT_URL || 'https://dripprack-store.vercel.app'
+).replace(/\/+$/, '');
+
+const SECTION_TYPE_OPTIONS = [
+  'HERO_VIDEO',
+  'VIDEO_BANNER',
+  'SHOP_THE_LOOK',
+  'PRODUCT_FEED',
+  'CAROUSEL',
+  'CATEGORY_GRID',
+  'IMAGE_BANNER',
+  'INSTAGRAM_WALL',
+  'COLLABS',
+  'NEWSLETTER'
+];
 
 export function SectionEditDrawer({ isOpen, onClose, section, onSaved }) {
+  const isNew = Boolean(section?.isNew);
+
   const [formData, setFormData] = useState({
+    sectionKey: '',
     sectionName: '',
+    sectionType: 'VIDEO_BANNER',
+    page: 'home',
     sortOrder: 1,
     placementNotice: '',
     isActive: true,
@@ -34,22 +68,24 @@ export function SectionEditDrawer({ isOpen, onClose, section, onSaved }) {
       category: '',
       products: [],
       modelSpecs: ''
-    }
+    },
+    items: []
   });
 
   const [categories, setCategories] = useState([]);
   const [availableProducts, setAvailableProducts] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
-  const [videoPreviewActive, setVideoPreviewActive] = useState(true);
 
-  // Initialize form state when section changes
   useEffect(() => {
     if (section) {
       setFormData({
+        sectionKey: section.sectionKey || '',
         sectionName: section.sectionName || '',
+        sectionType: section.sectionType || 'VIDEO_BANNER',
+        page: section.page || 'home',
         sortOrder: section.sortOrder ?? 1,
-        placementNotice: section.placementNotice || '',
+        placementNotice: section.placementNotice || 'Custom homepage editorial placement',
         isActive: section.isActive ?? true,
         media: {
           videoUrl: section.media?.videoUrl || '',
@@ -72,19 +108,16 @@ export function SectionEditDrawer({ isOpen, onClose, section, onSaved }) {
           category: section.curation?.category?._id || section.curation?.category || '',
           products: (section.curation?.products || []).map((p) => (typeof p === 'object' ? p._id : p)),
           modelSpecs: section.curation?.modelSpecs || ''
-        }
+        },
+        items: Array.isArray(section.items) ? section.items.map((it) => ({ ...it })) : []
       });
       setError(null);
     }
   }, [section]);
 
-  // Load available categories and products for curation
   useEffect(() => {
     if (isOpen) {
-      categoryApi.getActiveCategories().then((cats) => {
-        setCategories(cats || []);
-      }).catch(() => {});
-
+      categoryApi.getActiveCategories().then((cats) => setCategories(cats || [])).catch(() => {});
       productApi.getAdminProducts({ limit: 50 }).then((res) => {
         setAvailableProducts(res?.products || res?.data || []);
       }).catch(() => {});
@@ -101,8 +134,10 @@ export function SectionEditDrawer({ isOpen, onClose, section, onSaved }) {
     try {
       const payload = {
         sectionName: formData.sectionName.trim(),
+        sectionType: formData.sectionType,
+        page: formData.page,
         sortOrder: Number(formData.sortOrder),
-        placementNotice: formData.placementNotice.trim(),
+        placementNotice: formData.placementNotice.trim() || 'Homepage editorial placement',
         isActive: formData.isActive,
         media: {
           videoUrl: formData.media.videoUrl?.trim() || null,
@@ -125,14 +160,21 @@ export function SectionEditDrawer({ isOpen, onClose, section, onSaved }) {
           category: formData.curation.category || null,
           products: formData.curation.products || [],
           modelSpecs: formData.curation.modelSpecs?.trim() || null
-        }
+        },
+        items: formData.items || []
       };
 
-      const updated = await sectionApi.updateSection(section._id, payload);
-      onSaved(updated);
+      if (isNew) {
+        payload.sectionKey = formData.sectionKey.trim().toLowerCase();
+        const created = await sectionApi.createSection(payload);
+        onSaved(created, true);
+      } else {
+        const updated = await sectionApi.updateSection(section._id, payload);
+        onSaved(updated, false);
+      }
       onClose();
     } catch (err) {
-      setError(err?.message || 'Failed to update section. Please check URL formats and fields.');
+      setError(err?.message || 'Failed to save section. Please verify URLs and required fields.');
     } finally {
       setIsSubmitting(false);
     }
@@ -152,27 +194,69 @@ export function SectionEditDrawer({ isOpen, onClose, section, onSaved }) {
     });
   };
 
+  const addWallItem = (type = 'video') => {
+    const newItem =
+      type === 'video'
+        ? {
+            id: `ig-${Date.now()}`,
+            type: 'video',
+            username: '@dripprack_fam',
+            caption: '',
+            src: '',
+            poster: '',
+            likes: '1.2k'
+          }
+        : {
+            id: `ig-${Date.now()}`,
+            type: 'review',
+            username: '@customer',
+            name: 'Verified Customer',
+            rating: 5,
+            verified: true,
+            photo: '',
+            quote: '',
+            productTagged: ''
+          };
+    setFormData((prev) => ({ ...prev, items: [...(prev.items || []), newItem] }));
+  };
+
+  const updateWallItem = (idx, field, val) => {
+    setFormData((prev) => {
+      const next = [...(prev.items || [])];
+      next[idx] = { ...next[idx], [field]: val };
+      return { ...prev, items: next };
+    });
+  };
+
+  const removeWallItem = (idx) => {
+    setFormData((prev) => ({
+      ...prev,
+      items: (prev.items || []).filter((_, i) => i !== idx)
+    }));
+  };
+
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-black/60 backdrop-blur-sm flex justify-end">
       <div className="w-full max-w-2xl bg-surface-container-lowest border-l border-outline-variant/30 flex flex-col h-full shadow-2xl animate-in slide-in-from-right duration-200">
-        
         {/* Header */}
         <div className="p-6 border-b border-outline-variant/20 flex items-start justify-between bg-surface-container-low/40">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="font-mono text-xs px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 font-bold">
-                ORDER #{String(formData.sortOrder).padStart(2, '0')}
+                {isNew ? 'NEW SECTION' : `ORDER #${String(formData.sortOrder).padStart(2, '0')}`}
               </span>
               <span className="font-mono text-xs text-outline uppercase tracking-wider">
-                {section.sectionType}
+                {formData.sectionType}
               </span>
             </div>
             <h2 className="font-headline text-lg font-bold text-on-surface">
-              {section.sectionName}
+              {isNew ? 'Create Storefront Section' : formData.sectionName}
             </h2>
-            <p className="font-mono text-xs text-outline mt-0.5">
-              key: <code className="text-on-surface font-semibold">{section.sectionKey}</code>
-            </p>
+            {!isNew && (
+              <p className="font-mono text-xs text-outline mt-0.5">
+                key: <code className="text-on-surface font-semibold">{formData.sectionKey}</code>
+              </p>
+            )}
           </div>
 
           <button
@@ -185,30 +269,32 @@ export function SectionEditDrawer({ isOpen, onClose, section, onSaved }) {
         </div>
 
         {/* Storefront Location Notice Callout */}
-        <div className="mx-6 mt-4 p-4 rounded-lg bg-surface-container border border-outline-variant/40 flex items-start gap-3">
-          <div className="p-2 rounded bg-primary/10 text-primary shrink-0 mt-0.5">
-            <Film className="w-4 h-4" />
-          </div>
-          <div className="text-xs">
-            <span className="font-headline font-bold uppercase tracking-wider text-on-surface block mb-0.5">
-              Storefront Section Placement Notice
-            </span>
-            <p className="text-on-surface-variant font-body leading-relaxed">
-              {section.placementNotice}
-            </p>
-            <div className="mt-2 flex items-center gap-2">
-              <a
-                href={`http://localhost:5174/#${section.sectionKey}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 font-mono text-[11px] text-primary hover:underline font-semibold"
-              >
-                <span>View on Live Storefront</span>
-                <ExternalLink className="w-3 h-3" />
-              </a>
+        {!isNew && (
+          <div className="mx-6 mt-4 p-4 rounded-lg bg-surface-container border border-outline-variant/40 flex items-start gap-3">
+            <div className="p-2 rounded bg-primary/10 text-primary shrink-0 mt-0.5">
+              <Film className="w-4 h-4" />
+            </div>
+            <div className="text-xs">
+              <span className="font-headline font-bold uppercase tracking-wider text-on-surface block mb-0.5">
+                Storefront Section Placement Notice
+              </span>
+              <p className="text-on-surface-variant font-body leading-relaxed">
+                {formData.placementNotice}
+              </p>
+              <div className="mt-2 flex items-center gap-2">
+                <a
+                  href={`${STOREFRONT_BASE_URL}/#${formData.sectionKey}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-mono text-[11px] text-primary hover:underline font-semibold"
+                >
+                  <span>View on Live Storefront</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Scrollable Form Body */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-6">
@@ -224,7 +310,31 @@ export function SectionEditDrawer({ isOpen, onClose, section, onSaved }) {
             <h3 className="font-headline text-xs font-bold text-outline uppercase tracking-wider border-b border-outline-variant/20 pb-2">
               General Settings
             </h3>
-            
+
+            {isNew && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Input
+                  label="Unique Section Key"
+                  value={formData.sectionKey}
+                  onChange={(e) => setFormData({ ...formData, sectionKey: e.target.value })}
+                  placeholder="e.g. home_instagram_wall"
+                  required
+                />
+                <div>
+                  <label className="block text-xs font-mono text-outline mb-1">Section Type</label>
+                  <select
+                    value={formData.sectionType}
+                    onChange={(e) => setFormData({ ...formData, sectionType: e.target.value })}
+                    className="w-full h-10 bg-surface-container border border-outline-variant/40 rounded-lg px-3 text-xs text-on-surface font-mono"
+                  >
+                    {SECTION_TYPE_OPTIONS.map((t) => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-3 gap-4">
               <div className="col-span-2">
                 <label className="block text-xs font-mono text-outline mb-1">Section Display Name</label>
@@ -249,13 +359,23 @@ export function SectionEditDrawer({ isOpen, onClose, section, onSaved }) {
               </div>
             </div>
 
+            {isNew && (
+              <Input
+                label="Placement Notice"
+                value={formData.placementNotice}
+                onChange={(e) => setFormData({ ...formData, placementNotice: e.target.value })}
+                placeholder="Where this section appears on the homepage"
+                required
+              />
+            )}
+
             <div className="flex items-center justify-between p-3 rounded-lg bg-surface-container-low border border-outline-variant/30">
               <div>
                 <span className="text-xs font-headline font-semibold text-on-surface block">
                   Storefront Visibility
                 </span>
                 <span className="text-[11px] text-outline">
-                  Toggle whether this section renders on the client storefront.
+                  When toggled OFF, this section is completely hidden on the client storefront.
                 </span>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
@@ -270,62 +390,198 @@ export function SectionEditDrawer({ isOpen, onClose, section, onSaved }) {
             </div>
           </div>
 
-          {/* Media & Video Streaming Controls */}
-          <div className="space-y-5">
-            <h3 className="font-headline text-xs font-bold text-outline uppercase tracking-wider border-b border-outline-variant/20 pb-2 flex items-center justify-between">
-              <span>Media Assets & Video Streams</span>
-              {formData.media.videoUrl && (
-                <span className="text-[10px] text-primary font-mono lowercase flex items-center gap-1">
-                  <Play className="w-3 h-3 fill-current" /> Live Video Stream Attached
-                </span>
-              )}
-            </h3>
-
-            {/* Ambient Background Video with File Upload + URL options */}
-            <MediaUploader
-              type="video"
-              label="Ambient Video Stream (.mp4, .webm, .mov)"
-              value={formData.media.videoUrl}
-              onChange={(url) => setFormData({
-                ...formData,
-                media: { ...formData.media, videoUrl: url }
-              })}
-              helperText="Upload an MP4/WebM video from your device or paste a direct CDN URL for looping background playback."
-              recommended="MP4/WebM format up to 100MB (16:9 or 21:9 cinematic ratio recommended)"
-            />
-
-            {/* Poster & Editorial Images with File Upload + URL options */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-              <MediaUploader
-                type="image"
-                label="Video Poster Fallback Image"
-                value={formData.media.posterUrl}
-                onChange={(url) => setFormData({
-                  ...formData,
-                  media: { ...formData.media, posterUrl: url }
-                })}
-                helperText="Poster image displayed on mobile low-power mode or before video playback starts."
-                recommended="JPG/WebP up to 20MB"
-              />
+          {/* Media & Video Streaming Controls (Shown for visual media sections) */}
+          {formData.sectionType !== 'INSTAGRAM_WALL' && (
+            <div className="space-y-5">
+              <h3 className="font-headline text-xs font-bold text-outline uppercase tracking-wider border-b border-outline-variant/20 pb-2 flex items-center justify-between">
+                <span>Media Assets &amp; Video Streams</span>
+                {formData.media.videoUrl && (
+                  <span className="text-[10px] text-primary font-mono lowercase flex items-center gap-1">
+                    <Play className="w-3 h-3 fill-current" /> Live Video Stream Attached
+                  </span>
+                )}
+              </h3>
 
               <MediaUploader
-                type="image"
-                label="Primary Editorial Look Image"
-                value={formData.media.imageUrl}
+                type="video"
+                label="Ambient Video Stream (.mp4, .webm, .mov)"
+                value={formData.media.videoUrl}
                 onChange={(url) => setFormData({
                   ...formData,
-                  media: { ...formData.media, imageUrl: url }
+                  media: { ...formData.media, videoUrl: url }
                 })}
-                helperText="Primary high-resolution lookbook photo or banner graphic."
-                recommended="JPG/PNG/WebP up to 20MB"
+                helperText="Upload an MP4/WebM video or paste a CDN URL. If attached on Shop the Look or Image banners, it overrides the static photo."
+                recommended="MP4/WebM under 15–25MB (H.264 recommended for fast mobile streaming)"
               />
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                <MediaUploader
+                  type="image"
+                  label="Video Poster Fallback Image"
+                  value={formData.media.posterUrl}
+                  onChange={(url) => setFormData({
+                    ...formData,
+                    media: { ...formData.media, posterUrl: url }
+                  })}
+                  helperText="Poster displayed before video playback starts."
+                  recommended="JPG/WebP up to 20MB"
+                />
+
+                <MediaUploader
+                  type="image"
+                  label="Primary Editorial Look Image"
+                  value={formData.media.imageUrl}
+                  onChange={(url) => setFormData({
+                    ...formData,
+                    media: { ...formData.media, imageUrl: url }
+                  })}
+                  helperText="Primary photo when no video stream is attached."
+                  recommended="JPG/PNG/WebP up to 20MB"
+                />
+              </div>
             </div>
-          </div>
+          )}
+
+          {/* Instagram Wall Items Editor */}
+          {formData.sectionType === 'INSTAGRAM_WALL' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between border-b border-outline-variant/20 pb-2">
+                <div className="flex items-center gap-2">
+                  <Instagram className="w-4 h-4 text-primary" />
+                  <h3 className="font-headline text-xs font-bold text-outline uppercase tracking-wider">
+                    Instagram Wall Reels &amp; Customer Reviews ({formData.items?.length || 0})
+                  </h3>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => addWallItem('video')}
+                    className="px-2.5 py-1 rounded bg-primary text-on-primary text-[11px] font-mono font-semibold flex items-center gap-1"
+                  >
+                    <Plus className="w-3 h-3" /> Add Reel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => addWallItem('review')}
+                    className="px-2.5 py-1 rounded bg-surface-container border border-outline-variant/40 text-on-surface text-[11px] font-mono font-semibold flex items-center gap-1"
+                  >
+                    <Plus className="w-3 h-3" /> Add Review
+                  </button>
+                </div>
+              </div>
+
+              {(formData.items || []).map((item, idx) => (
+                <div
+                  key={item.id || idx}
+                  className="p-4 rounded-lg bg-surface-container-low border border-outline-variant/30 space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-xs font-bold text-primary uppercase">
+                      Tile #{idx + 1} — {item.type === 'video' ? '9:16 Video Reel' : 'Verified Buyer Review'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeWallItem(idx)}
+                      className="p-1 text-error hover:bg-error/10 rounded"
+                      title="Remove item"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <Input
+                      label="Instagram Handle (@username)"
+                      value={item.username || ''}
+                      onChange={(e) => updateWallItem(idx, 'username', e.target.value)}
+                      placeholder="@aarav.m"
+                    />
+                    {item.type === 'video' ? (
+                      <Input
+                        label="Likes Badge"
+                        value={item.likes || ''}
+                        onChange={(e) => updateWallItem(idx, 'likes', e.target.value)}
+                        placeholder="4.2k"
+                      />
+                    ) : (
+                      <Input
+                        label="Customer Full Name"
+                        value={item.name || ''}
+                        onChange={(e) => updateWallItem(idx, 'name', e.target.value)}
+                        placeholder="Tanvi Kapoor"
+                      />
+                    )}
+                  </div>
+
+                  {item.type === 'video' ? (
+                    <>
+                      <MediaUploader
+                        type="video"
+                        label="Vertical 9:16 Video Clip"
+                        value={item.src || ''}
+                        onChange={(url) => updateWallItem(idx, 'src', url)}
+                      />
+                      <MediaUploader
+                        type="image"
+                        label="Reel Thumbnail Poster"
+                        value={item.poster || ''}
+                        onChange={(url) => updateWallItem(idx, 'poster', url)}
+                      />
+                      <Input
+                        label="Reel Caption"
+                        value={item.caption || ''}
+                        onChange={(e) => updateWallItem(idx, 'caption', e.target.value)}
+                        placeholder="Fall drop outerwear styling in Mumbai..."
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <MediaUploader
+                        type="image"
+                        label="Customer Avatar Photo"
+                        value={item.photo || ''}
+                        onChange={(url) => updateWallItem(idx, 'photo', url)}
+                      />
+                      <div>
+                        <label className="block text-xs font-mono text-outline mb-1">Review Quote</label>
+                        <textarea
+                          rows={2}
+                          value={item.quote || ''}
+                          onChange={(e) => updateWallItem(idx, 'quote', e.target.value)}
+                          className="w-full bg-surface-container border border-outline-variant/40 rounded p-2 text-xs text-on-surface"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <Input
+                          label="Tagged Product Name"
+                          value={item.productTagged || ''}
+                          onChange={(e) => updateWallItem(idx, 'productTagged', e.target.value)}
+                          placeholder="520 GSM Boxy Hoodie"
+                        />
+                        <div>
+                          <label className="block text-xs font-mono text-outline mb-1">Star Rating</label>
+                          <select
+                            value={item.rating || 5}
+                            onChange={(e) => updateWallItem(idx, 'rating', Number(e.target.value))}
+                            className="w-full h-10 bg-surface-container border border-outline-variant/40 rounded px-2 text-xs text-on-surface font-mono"
+                          >
+                            {[5, 4, 3].map((r) => (
+                              <option key={r} value={r}>{r} Stars</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* Editorial Content */}
           <div className="space-y-4">
             <h3 className="font-headline text-xs font-bold text-outline uppercase tracking-wider border-b border-outline-variant/20 pb-2">
-              Editorial Typography & Copy
+              Editorial Typography &amp; Copy
             </h3>
 
             <div className="grid grid-cols-3 gap-4">
@@ -396,19 +652,19 @@ export function SectionEditDrawer({ isOpen, onClose, section, onSaved }) {
                     ...formData,
                     cta: { ...formData.cta, link: e.target.value }
                   })}
-                  placeholder="e.g. /shop or https://..."
+                  placeholder="e.g. /collections/jackets or /shop"
                 />
               </div>
             </div>
           </div>
 
           {/* Curation & Outfit Products */}
-          {(section.sectionType === 'SHOP_THE_LOOK' ||
-            section.sectionType === 'CAROUSEL' ||
-            section.sectionType === 'PRODUCT_FEED') && (
+          {(formData.sectionType === 'SHOP_THE_LOOK' ||
+            formData.sectionType === 'CAROUSEL' ||
+            formData.sectionType === 'PRODUCT_FEED') && (
             <div className="space-y-4">
               <h3 className="font-headline text-xs font-bold text-outline uppercase tracking-wider border-b border-outline-variant/20 pb-2">
-                Curated Products & Outfitting
+                Curated Products &amp; Outfitting
               </h3>
 
               <div className="grid grid-cols-2 gap-4">
@@ -469,7 +725,9 @@ export function SectionEditDrawer({ isOpen, onClose, section, onSaved }) {
                           )}
                           <div className="truncate">
                             <span className="font-medium text-on-surface block truncate">{p.name}</span>
-                            <span className="font-mono text-[10px] text-outline">${(p.priceCents / 100).toFixed(2)} • {p.sku}</span>
+                            <span className="font-mono text-[10px] text-outline">
+                              {formatStorefrontInr(p.priceCents)} (${(p.priceCents / 100).toFixed(2)}) &bull; {p.sku}
+                            </span>
                           </div>
                         </div>
 
@@ -499,12 +757,10 @@ export function SectionEditDrawer({ isOpen, onClose, section, onSaved }) {
             disabled={isSubmitting}
             className="flex items-center gap-2"
           >
-            {isSubmitting ? 'Saving Changes...' : 'Save Section'}
+            {isSubmitting ? 'Saving Changes...' : isNew ? 'Create Section' : 'Save Section'}
           </Button>
         </div>
-
       </div>
     </div>
   );
 }
-
