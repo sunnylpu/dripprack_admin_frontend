@@ -160,7 +160,9 @@ export function DashboardView() {
           )}
 
           {/* 4 Executive KPI Cards */}
-          <KpiRibbon summary={summary} />
+          <div data-tour="dashboard-content">
+            <KpiRibbon summary={summary} />
+          </div>
 
           {/* Order Status Distribution & Quick Actions */}
           <OrderPipelineDistribution

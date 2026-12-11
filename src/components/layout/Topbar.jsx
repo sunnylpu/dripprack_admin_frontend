@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../app/providers/AuthProvider.jsx';
+import { useAdminTour } from '../tour/AdminTourProvider.jsx';
 import { apiClient } from '../../lib/apiClient.js';
-import { Menu, Search, Cloud, Shield, LogOut } from 'lucide-react';
+import { Menu, Search, Cloud, Shield, LogOut, HelpCircle } from 'lucide-react';
 
 const QUICK_ROUTES = [
   { label: 'Dashboard', path: '/dashboard' },
@@ -19,6 +20,7 @@ const QUICK_ROUTES = [
 
 export function Topbar({ onToggleSidebar }) {
   const { user, logout } = useAuth();
+  const tour = useAdminTour();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [isFocused, setIsFocused] = useState(false);
@@ -44,7 +46,10 @@ export function Topbar({ onToggleSidebar }) {
     : [];
 
   return (
-    <header className="h-16 fixed top-0 right-0 left-0 lg:left-64 bg-surface-container-lowest/90 backdrop-blur-md border-b border-outline-variant/30 z-30 flex items-center justify-between px-4 sm:px-6">
+    <header
+      data-tour="topbar-bar"
+      className="h-16 fixed top-0 right-0 left-0 lg:left-64 bg-surface-container-lowest/90 backdrop-blur-md border-b border-outline-variant/30 z-30 flex items-center justify-between px-4 sm:px-6"
+    >
       <div className="flex items-center gap-3">
         {/* Mobile Hamburger Toggle */}
         <button
@@ -112,6 +117,21 @@ export function Topbar({ onToggleSidebar }) {
             {apiStatus === 'online' ? 'API LIVE' : apiStatus === 'offline' ? 'OFFLINE' : 'SYNCING'}
           </span>
         </div>
+
+        {/* Replay Admin Tour Button */}
+        {tour && (
+          <button
+            type="button"
+            onClick={() => tour.startTour()}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-primary-container/25 hover:bg-primary-container/40 border border-primary/40 text-primary text-xs font-mono transition-colors"
+            title="Start Admin Panel Guided Tour"
+          >
+            <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden xs:inline uppercase tracking-wider text-[11px] font-semibold">
+              Panel Guide
+            </span>
+          </button>
+        )}
 
         {/* Role Security Badge */}
         <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-container border border-outline-variant/30 text-on-surface-variant text-xs font-mono">

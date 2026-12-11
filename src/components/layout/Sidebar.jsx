@@ -129,6 +129,7 @@ export function Sidebar({ isOpen, onClose }) {
                 <NavLink
                   key={item.path}
                   to={item.path}
+                  data-tour={`nav-${item.path.slice(1)}`}
                   onClick={() => onClose?.()}
                   className={({ isActive }) =>
                     `flex items-center gap-3 px-3 py-2.5 transition-all rounded-md text-sm font-headline tracking-wide ${

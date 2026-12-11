@@ -127,6 +127,12 @@ export function AuthProvider({ children }) {
       });
     }
 
+    try {
+      sessionStorage.setItem('dripprack_pending_tour', '1');
+    } catch {
+      // Ignore storage errors
+    }
+
     setUser(authenticatedUser);
     return authenticatedUser;
   };
