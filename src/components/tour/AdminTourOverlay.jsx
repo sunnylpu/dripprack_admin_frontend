@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useLayoutEffect } from 'react';
+import React, { useEffect, useState, useLayoutEffect, useRef } from 'react';
 import {
   X,
   ChevronLeft,
@@ -13,7 +13,9 @@ import { Button } from '../ui/Button.jsx';
 
 export function AdminTourOverlay() {
   const tour = useAdminTour();
+  const cardRef = useRef(null);
   const [targetRect, setTargetRect] = useState(null);
+  const [cardHeight, setCardHeight] = useState(500);
   const [viewport, setViewport] = useState({
     w: typeof window !== 'undefined' ? window.innerWidth : 1280,
     h: typeof window !== 'undefined' ? window.innerHeight : 800
@@ -27,6 +29,10 @@ export function AdminTourOverlay() {
 
     const measure = () => {
       setViewport({ w: window.innerWidth, h: window.innerHeight });
+      if (cardRef.current) {
+        const h = cardRef.current.offsetHeight;
+        if (h > 0) setCardHeight(h);
+      }
 
       if (!currentStep?.selector) {
         setTargetRect(null);
@@ -93,28 +99,30 @@ export function AdminTourOverlay() {
 
   const isDesktop = viewport.w >= 768;
   const cardWidth = Math.min(430, viewport.w - 24);
+  const effectiveHeight = Math.min(cardHeight || 500, Math.round(viewport.h * 0.85));
   const padding = 8;
 
-  // Compute non-overlapping anchored position on desktop; dock cleanly on bottom/center on mobile
+  // Compute non-overlapping anchored position on desktop; dock cleanly inside viewport bounds
   let cardStyle = {};
   if (isDesktop && targetRect) {
     const spaceRight = viewport.w - targetRect.right;
     const spaceBelow = viewport.h - targetRect.bottom;
+    const maxTop = Math.max(16, viewport.h - effectiveHeight - 20);
 
     if (spaceRight >= cardWidth + 28) {
       cardStyle = {
-        top: `${Math.max(20, Math.min(viewport.h - 390, targetRect.top - 12))}px`,
+        top: `${Math.max(16, Math.min(maxTop, targetRect.top - 12))}px`,
         left: `${targetRect.right + 18}px`
       };
-    } else if (spaceBelow >= 340) {
+    } else if (spaceBelow >= Math.min(340, effectiveHeight + 24)) {
       cardStyle = {
-        top: `${targetRect.bottom + 16}px`,
+        top: `${Math.max(16, Math.min(maxTop, targetRect.bottom + 16))}px`,
         left: `${Math.max(20, Math.min(viewport.w - cardWidth - 20, targetRect.left))}px`
       };
     } else {
       cardStyle = {
-        top: `${Math.max(20, viewport.h / 2 - 200)}px`,
-        left: `${Math.max(20, viewport.w / 2 - cardWidth / 2)}px`
+        top: `${Math.max(16, Math.min(maxTop, Math.round((viewport.h - effectiveHeight) / 2)))}px`,
+        left: `${Math.max(20, Math.round((viewport.w - cardWidth) / 2))}px`
       };
     }
   } else if (isDesktop) {
@@ -158,6 +166,7 @@ export function AdminTourOverlay() {
 
       {/* Guided Explanation Card */}
       <div
+        ref={cardRef}
         className="fixed z-[101] bg-surface-container-low border border-outline-variant/60 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
         style={isDesktop ? { ...cardStyle, width: `${cardWidth}px` } : cardStyle}
       >
@@ -171,7 +180,7 @@ export function AdminTourOverlay() {
               <span className="font-mono text-[10px] uppercase tracking-widest text-primary block">
                 {currentStep.category} &bull; STEP {stepIndex + 1} OF {totalSteps}
               </span>
-              <h3 className="font-headline font-bold text-sm sm:text-base text-on-surface truncate">
+              <h3 className="font-headline font-bold text-sm sm:text-base text-on-surface leading-snug">
                 {currentStep.title}
               </h3>
             </div>

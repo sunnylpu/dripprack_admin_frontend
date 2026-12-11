@@ -127,7 +127,7 @@ export function Topbar({ onToggleSidebar }) {
             title="Start Admin Panel Guided Tour"
           >
             <HelpCircle className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden xs:inline uppercase tracking-wider text-[11px] font-semibold">
+            <span className="hidden sm:inline uppercase tracking-wider text-[11px] font-semibold">
               Panel Guide
             </span>
           </button>
